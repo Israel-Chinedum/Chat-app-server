@@ -12,6 +12,7 @@ export const sendNotifications = async ({ socket, userId }) => {
     try {
       const sender = await userModel.findOne({ chat_id: i.senderId }).lean();
       if (sender) {
+        i.groupId = i.notificationId;
         i.username = sender.username;
         i.date = new Date(i.date).toDateString();
       } else {

@@ -6,14 +6,10 @@ import {
 } from "../Model/models.js";
 import mongoose from "mongoose";
 
-export const sendJoinGroupResponse = async ({
-  socket,
-  recipientId,
-  response,
-  userId,
-  users,
-  groupId,
-}) => {
+export const sendJoinGroupResponse = async (
+  { socket, recipientId, response, userId, users, groupId },
+  callback,
+) => {
   // ====== CHECK IF GROUP ID EXISTS ======
   if (!groupId) {
     return console.error("groupId must be provided!");
@@ -50,7 +46,7 @@ export const sendJoinGroupResponse = async ({
       console.log("RECIPIENT_ID: ", recipientId);
       const updateNotification = await notificationModel.updateOne(
         {
-          tag_id: groupId,
+          groupId,
           status: notificationStatusType.PENDING,
           recipientId: userId,
           type: "join-group-request",

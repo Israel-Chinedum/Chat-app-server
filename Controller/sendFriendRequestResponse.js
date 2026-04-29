@@ -5,13 +5,10 @@ import {
 } from "../Model/models.js";
 import mongoose from "mongoose";
 
-export const sendFriendRequestResponse = async ({
-  socket,
-  userId,
-  recipientId,
-  users,
-  response,
-}) => {
+export const sendFriendRequestResponse = async (
+  { socket, userId, recipientId, notificationId, users, response },
+  callback,
+) => {
   //   ====== CONFIRM THAT RESPONSE IS EITHER TRUE OR FALSE ======
   if (response !== true && response !== false) {
     return console.error(`Response can only be either true or false!`);
@@ -48,6 +45,10 @@ export const sendFriendRequestResponse = async ({
       urgent: false,
     }).save();
   } catch (error) {
+    callback({
+      msg: `Unable to ${response === false ? "decline" : "accept"} friend request!`,
+      status: "error",
+    });
     return console.error(error);
   }
 
@@ -60,23 +61,36 @@ export const sendFriendRequestResponse = async ({
       // ====== START TRANSACTION ======
       session.startTransaction();
 
+      // ====== DELETE THE NOTIFICATION THAT PROMPTED USER TO ACCEPT OR DECLINE REQUEST ======
+      await notificationModel.deleteOne({ notificationId }, { session });
+
       // ====== ADD NEW FRIEND TO USER1's (the person who accepted the friend request) FRIENDS ARRAY ======
       await userModel.updateOne(
         { chat_id: userId },
         { $addToSet: { friends: recipientId } },
+        { session },
       );
 
       //   ====== ADD NEW FIREND TO USER2's (the person who sent the friend request) FRIENDS ARRAY ======
       await userModel.updateOne(
         { chat_id: recipientId },
         { $addToSet: { friends: userId } },
+        { session },
       );
 
       // ====== COMMIT TRANSACTION ======
       await session.commitTransaction();
+      callback({
+        msg: `You've just ${response === false ? "declined" : "accepted"} a friend request!`,
+        status: "success",
+      });
     } catch (error) {
       // ====== ABORT TRANSACTION ======
       await session.abortTransaction();
+      callback({
+        msg: `Unable to ${response === false ? "decline" : "accept"} friend request!`,
+        status: "error",
+      });
       console.error(error);
     } finally {
       // ====== END SESSION ======

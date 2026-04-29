@@ -4,12 +4,10 @@ import {
   userModel,
 } from "../Model/models.js";
 
-export const sendFriendRequest = async ({
-  socket,
-  users,
-  recipientId,
-  userId,
-}) => {
+export const sendFriendRequest = async (
+  { socket, users, recipientId, userId },
+  callback,
+) => {
   // ====== DEFINE REQUEST NAME ======
   const name = "Friend Request";
 
@@ -22,7 +20,7 @@ export const sendFriendRequest = async ({
   });
 
   if (notificationExists) {
-    socket.emit("request-already-exists");
+    callback({ status: "error", msg: "Request has already been sent!" });
     return;
   }
 
@@ -50,16 +48,6 @@ export const sendFriendRequest = async ({
     date: "now",
   });
 
-  // ====== EMIT FRIEND REQUEST STATUS TO SENDER IN REAL TIME ======
-  socket.emit("sent-friend-request", {
-    name: "Sent Friend Request",
-    username: recipient.username,
-    recipientId: recipient.chat_id,
-    msg: `You just sent a friend request to ${recipient.username}`,
-    type: "friend-request",
-    date: "now",
-  });
-
   // ====== SAVE FRIEND REQUEST TO NOTIFICATIONS COLLECTION IN DATABASE ======
   try {
     await notificationModel({
@@ -74,6 +62,19 @@ export const sendFriendRequest = async ({
       status: notificationStatusType.PENDING,
       urgent: false,
     }).save();
+
+    // ====== EMIT FRIEND REQUEST STATUS TO SENDER IN REAL TIME ======
+    socket.emit("sent-friend-request", {
+      name: "Sent Friend Request",
+      username: recipient.username,
+      recipientId: recipient.chat_id,
+      msg: `You just sent a friend request to ${recipient.username}`,
+      type: "friend-request",
+      date: "now",
+      actionNeeded: true,
+    });
+
+    callback({ status: "success", msg: "Friend request sent!" });
   } catch (error) {
     console.error(error);
   }

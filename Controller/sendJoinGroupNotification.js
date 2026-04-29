@@ -5,23 +5,24 @@ import {
   userModel,
 } from "../Model/models.js";
 
-export const sendJoinGroupNotification = async ({
-  socket,
-  groupId,
-  userId,
-  users,
-}) => {
-  if (!groupId) return;
+export const sendJoinGroupNotification = async (
+  { socket, groupId, userId, users },
+  callback,
+) => {
+  if (!groupId) {
+    callback({ msg: "Unable to send request!", status: "error" });
+    return;
+  }
 
   // ====== CHECK IF NOTIFICATION ALREADY EXISTS ======
   const notificationExists = await notificationModel.findOne({
     senderId: userId,
-    tag_id: groupId,
+    groupId,
     type: "join-group-request",
   });
 
   if (notificationExists) {
-    socket.emit("request-already-exists");
+    callback({ msg: "Request has already been sent!", status: "error" });
     return;
   }
 
@@ -50,7 +51,7 @@ export const sendJoinGroupNotification = async ({
   try {
     await notificationModel({
       notificationId: crypto.randomUUID(),
-      tag_id: groupId,
+      groupId,
       senderId: userId,
       recipientId: groupAdmins,
       name: "Join Group Request",
@@ -73,7 +74,7 @@ export const sendJoinGroupNotification = async ({
         name: "Join Group Request",
         username: requesting_user_username,
         senderId: userId,
-        tag_id: groupId,
+        groupId,
         msg: `${requesting_user_username} is requesting to join ${groupName}!`,
         actionNeeded: true,
         type: "join-group-request",
@@ -83,4 +84,6 @@ export const sendJoinGroupNotification = async ({
       console.error(error);
     }
   }
+
+  callback({ msg: "Request has been sent", status: "success" });
 };

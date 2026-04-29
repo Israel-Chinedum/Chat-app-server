@@ -75,8 +75,8 @@ export const Socket = (io) => {
     createGroup(socket, userId);
 
     //  SEND JOIN GROUP REQUEST NOTIFICATION
-    socket.on("join-group-request", ({ groupId }) => {
-      sendJoinGroupNotification({ groupId, userId, users, socket });
+    socket.on("join-group-request", ({ groupId }, callback) => {
+      sendJoinGroupNotification({ groupId, userId, users, socket }, callback);
     });
 
     // SEND ALL GROUPS
@@ -94,31 +94,40 @@ export const Socket = (io) => {
     });
 
     // ====== SEND FRIEND REQUEST NOTIFICATION ======
-    socket.on("friend-request", ({ recipientId }) => {
-      sendFriendRequest({ socket, users, recipientId, userId });
+    socket.on("friend-request", ({ recipientId }, callback) => {
+      sendFriendRequest({ socket, users, recipientId, userId }, callback);
     });
 
     // ====== SEND NOTIFICATION REQUEST RESPONSE ======
     socket.on(
       "notification-response",
-      ({ recipientId, tag_id, response, type }) => {
+      ({ recipientId, groupId, notificationId, response, type }, callback) => {
+        console.log("NOTIFICATION_ID: ", notificationId);
         if (type === "friend-request") {
-          sendFriendRequestResponse({
-            socket,
-            recipientId,
-            response,
-            users,
-            userId,
-          });
+          sendFriendRequestResponse(
+            {
+              socket,
+              recipientId,
+              notificationId,
+              response,
+              users,
+              userId,
+            },
+            callback,
+          );
         } else if (type === "join-group-request") {
-          sendJoinGroupResponse({
-            socket,
-            recipientId,
-            groupId: tag_id,
-            response,
-            users,
-            userId,
-          });
+          sendJoinGroupResponse(
+            {
+              socket,
+              recipientId,
+              groupId,
+              notificationId,
+              response,
+              users,
+              userId,
+            },
+            callback,
+          );
         }
       },
     );

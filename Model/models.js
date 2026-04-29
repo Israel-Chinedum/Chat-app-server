@@ -94,7 +94,7 @@ export const notificationStatusType = {
 };
 const notificationSchema = mongoose.Schema({
   notificationId: { type: String, unique: true, required: true },
-  tag_id: { type: String },
+  groupId: { type: String },
   senderId: { type: String, required: true },
   recipientId: { type: [String], required: true },
   name: { type: String, required: true },
