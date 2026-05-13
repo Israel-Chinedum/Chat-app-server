@@ -12,7 +12,7 @@ export const sendFriendRequest = async (
   const name = "Friend Request";
 
   // ====== CHECK IF NOTIFICATION ALREADY EXISTS ======
-  const notificationExists = await notificationModel.findOne({
+  const notificationExists = await notificationModel.exists({
     senderId: userId,
     recipientId,
     name,
@@ -21,6 +21,22 @@ export const sendFriendRequest = async (
 
   if (notificationExists) {
     callback({ status: "error", msg: "Request has already been sent!" });
+    return;
+  }
+
+  // ====== CHECK IF USER HAS ALREADY RECEIVED A FRIEND REQUEST FROM RECIPIENT ======
+  const alreadyRceivedRequest = await notificationModel.exists({
+    senderId: recipientId,
+    recipientId: userId,
+    name,
+    type: "friend-request",
+  });
+
+  if (alreadyRceivedRequest) {
+    callback({
+      status: "error",
+      msg: "You've already received a friend request from this user!",
+    });
     return;
   }
 
@@ -37,23 +53,14 @@ export const sendFriendRequest = async (
   // ====== SETUP REQUEST MESSAGE ======
   const msg = `You've just recieved a friend request from ${sender.username}`;
 
-  // ====== EMIT FRIEND REQUEST IN REAL TIME TO RECIPIENT ======
-  const socketRecipientId = users.get(recipientId);
-  socket.to(socketRecipientId).emit("notification", {
-    name,
-    username: sender.username,
-    senderId: sender.chat_id,
-    msg,
-    type: "friend-request",
-    date: "now",
-  });
-
   // ====== SAVE FRIEND REQUEST TO NOTIFICATIONS COLLECTION IN DATABASE ======
   try {
+    const notificationId = crypto.randomUUID();
+
     await notificationModel({
       senderId: userId,
       recipientId: [recipientId],
-      notificationId: crypto.randomUUID(),
+      notificationId,
       name,
       msg,
       date: new Date(),
@@ -63,12 +70,14 @@ export const sendFriendRequest = async (
       urgent: false,
     }).save();
 
-    // ====== EMIT FRIEND REQUEST STATUS TO SENDER IN REAL TIME ======
-    socket.emit("sent-friend-request", {
-      name: "Sent Friend Request",
-      username: recipient.username,
-      recipientId: recipient.chat_id,
-      msg: `You just sent a friend request to ${recipient.username}`,
+    // ====== EMIT FRIEND REQUEST IN REAL TIME TO RECIPIENT ======
+    const socketRecipientId = users.get(recipientId);
+    socket.to(socketRecipientId).emit("notification", {
+      name,
+      username: sender.username,
+      senderId: sender.chat_id,
+      notificationId,
+      msg,
       type: "friend-request",
       date: "now",
       actionNeeded: true,
@@ -76,6 +85,7 @@ export const sendFriendRequest = async (
 
     callback({ status: "success", msg: "Friend request sent!" });
   } catch (error) {
+    callback({ status: "error", msg: "Unable to send friend request!" });
     console.error(error);
   }
 };

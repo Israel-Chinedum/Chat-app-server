@@ -33,8 +33,9 @@ export const allGroups = (socket, userId) => {
 
       groups.push({
         groupName: i.groupName,
+        groupId: i.groupId,
         member,
-        groupImage: `http://localhost:2400/media/group/${i.groupId}`,
+        hasImage: i.hasImage,
       });
     }
 

@@ -31,9 +31,13 @@ export const privateMessaging = async ({
     if (socketRecipientId) {
       socket
         .to(socketRecipientId)
-        .emit("message", { senderId, msg, date: new Date() }, () => {
-          console.log(`Just sent message to ${socketRecipientId}`);
-        });
+        .emit(
+          "message",
+          { senderId, msg, role: "receiver", date: new Date() },
+          () => {
+            console.log(`Just sent message to ${socketRecipientId}`);
+          },
+        );
     }
   } catch (error) {
     if (error) {

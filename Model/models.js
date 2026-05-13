@@ -15,14 +15,15 @@ export const mongooseConnection = () => {
 
 // CREATE USER MODEL/SCHEMA
 const createUserSchema = mongoose.Schema({
-  "First Name": { type: String, required: true },
-  "Last Name": { type: String, required: true },
-  Age: { type: Number, required: true },
+  "First Name": { type: String },
+  "Last Name": { type: String },
+  Age: { type: Number },
   "Date of Birth": Date,
   groups: { type: [String] },
   friends: { type: [String] },
   chat_id: { type: String, unique: true, required: true },
   username: { type: String, required: true },
+  email: { type: String, required: true },
   password: { type: String, required: true },
 });
 export const userModel = mongoose.model("users", createUserSchema);
@@ -70,6 +71,7 @@ const createGroupSchema = mongoose.Schema({
   creator: { type: String, required: true },
   groupId: { type: String, unique: true, required: true },
   groupName: { type: String, required: true },
+  hasImage: { type: Boolean, required: true },
   groupMembers: {
     type: [
       {
@@ -126,7 +128,7 @@ const mediaSchema = mongoose.Schema({
   chat_id: {
     type: String,
     validate: {
-      validator: (value) => {
+      validator: function (value) {
         if (value && this.groupId) return false;
         return true;
       },

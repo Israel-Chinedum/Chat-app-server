@@ -14,6 +14,7 @@ import { sendFriendRequestResponse } from "./sendFriendRequestResponse.js";
 import { userModel } from "../Model/models.js";
 import { sendJoinGroupResponse } from "./sendJoinGroupResponse.js";
 import { groupMessaging } from "./groupMessaging.js";
+import { sendUserProfile } from "./sendUserProfile.js";
 
 const users = new Map();
 
@@ -72,7 +73,9 @@ export const Socket = (io) => {
     messageRetriever(socket, userId);
 
     // CREATE GROUPS
-    createGroup(socket, userId);
+    socket.on("new-group", async ({ groupName, image }, callback) => {
+      createGroup({ socket, userId, groupName, image, callback });
+    });
 
     //  SEND JOIN GROUP REQUEST NOTIFICATION
     socket.on("join-group-request", ({ groupId }, callback) => {
@@ -135,6 +138,11 @@ export const Socket = (io) => {
     // ====== SEND ALL NOTIFICATIONS ======
     socket.on("get-notifications", () => {
       sendNotifications({ socket, userId });
+    });
+
+    // ====== SEND USER PROFILE ======
+    socket.on("user-profile", (callback) => {
+      sendUserProfile({ userId, callback });
     });
   });
 };

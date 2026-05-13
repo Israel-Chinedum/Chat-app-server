@@ -6,7 +6,7 @@ import { crud } from "../../Repository/CRUD.js";
 export const createUser = async (req, res) => {
   console.log(req.body);
 
-  const { firstName, lastName, age, DOB, email, username, password } = req.body;
+  const { email, username, password } = req.body;
 
   const hashPassword = await bcrypt.hash(password, await bcrypt.genSalt(10));
 
@@ -35,11 +35,8 @@ export const createUser = async (req, res) => {
 
     console.log(req.body);
     await userModel({
-      "First Name": firstName,
-      "Last Name": lastName,
-      Age: age,
-      "Date of Birth": DOB,
       username: username,
+      email: email,
       password: hashPassword,
       chat_id: await genChatId(),
     }).save();

@@ -9,7 +9,10 @@ export const media = async (req, res) => {
     if (chat == "user") {
       image = await mediaModel.findOne({ chat_id: media_id });
     } else if (chat == "group") {
-      image = await mediaModel.findOne({ groupId: media_id });
+      image = await mediaModel.findOne({
+        groupId: media_id,
+        category: "group",
+      });
     } else {
       res.status(400).json("Invalid chat identity!");
       return;
